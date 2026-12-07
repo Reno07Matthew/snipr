@@ -4,7 +4,7 @@ flowchart LR
   user([Internet user]) -->|HTTP :80| traefik
 
   subgraph actions[GitHub Actions]
-    ci["CI: Ruff · pytest · Docker build<br/>Trivy gate · Gitleaks"]
+    ci["CI: Ruff · pytest · Selenium<br/>Docker build · Trivy · Gitleaks"]
     cd["CD on main after CI:<br/>build · push · deploy · smoke test"]
     ci -->|success on main| cd
   end

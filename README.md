@@ -15,6 +15,7 @@ Every phase is documented with its evidence in [docs/notes](docs/notes).
 - [Architecture](#architecture)
 - [Skills and technology](#skills-and-technology)
 - [Run locally](#run-locally)
+  - [Selenium browser test](#browser-test)
 - [API](#api)
 - [CI](#ci)
 - [CD](#cd)
@@ -39,7 +40,7 @@ Every phase is documented with its evidence in [docs/notes](docs/notes).
 Source: [docs/architecture.mmd](docs/architecture.mmd) (Mermaid). Regenerate the
 SVG with `make diagram`.
 
-1. **A push or pull request** runs CI on GitHub Actions: lint, tests, image build,
+1. **A push or pull request** runs CI on GitHub Actions: lint, API tests, a Selenium browser test, image build,
    vulnerability scan and secret scan. CI has no AWS access.
 2. **When CI passes on `main`,** CD assumes an AWS role through GitHub OIDC (no
    stored keys). It pushes the image (tagged with the commit SHA) and the Helm chart
@@ -57,13 +58,14 @@ SVG with `make diagram`.
 |---|---|
 | Cloud (AWS) | VPC, subnet, security group, EC2, Elastic IP, IAM roles and instance profile, ECR, S3, SSM, Budgets; region `ap-south-1` |
 | CI/CD and automation | GitHub Actions CI (lint, test, build, scan) and CD (OIDC, ECR, SSM, Helm with automatic rollback) |
+| Browser testing | Selenium WebDriver drives Chrome through link creation and redirect against the Compose app and PostgreSQL |
 | Infrastructure as Code | Terraform in two stacks, remote state in S3 with native locking, TFLint |
 | Containers | Multi-stage, non-root Docker image; Docker Compose for local development |
 | Kubernetes | k3s, Helm chart, Deployment, StatefulSet, PVC, Ingress, HPA, probes, resource limits |
 | Monitoring and infrastructure management | Prometheus, Grafana dashboard, Alertmanager to Discord, alert rules with unit tests |
 | Linux and shell scripting | Bash scripts with `set -euo pipefail`, ShellCheck, cron, logrotate, cloud-init |
 | Git and version control | Pull-request CI, pinned dependencies, conventional commits |
-| Jenkins | A Jenkinsfile mirroring the CI, run on Jenkins configured as code |
+| Jenkins | Lint, API tests, Docker build and Trivy on a local Jenkins configured as code |
 | Security (DevSecOps) | Trivy, Gitleaks, OIDC instead of keys, least-privilege IAM, private monitoring, secrets kept out of Git |
 
 ## Run locally
@@ -96,7 +98,7 @@ python -m pip install --require-hashes -r app/requirements-dev.txt -r app/e2e/re
 python -m pytest app/e2e
 ```
 
-Selenium opens Chrome, submits the homepage form, follows the generated short
+The [browser test](app/e2e/test_shorten.py) opens Chrome with Selenium, submits the homepage form, follows the generated short
 link, and checks the health response. Each run creates one local link. Set
 `SHOW_BROWSER=1` to watch it. The first run may download Chrome or its driver.
 
@@ -263,7 +265,7 @@ All scripts use `set -euo pipefail`, timestamped logs, input checks, no secrets 
 output, and pass ShellCheck. `make node-scripts` installs them with the cron and
 logrotate files.
 
-**Jenkins:** the `Jenkinsfile` mirrors CI (Checkout → Install → Ruff → Pytest →
+**Jenkins:** the `Jenkinsfile` runs these stages (Checkout → Install → Ruff → Pytest →
 Docker build → Trivy). It runs on a local Jenkins, configured entirely as code
 (`jenkins/`):
 
@@ -331,7 +333,7 @@ resolved after scaling back:
 
 ![Discord SniprDown firing and resolved messages](docs/images/discord-alerts.png)
 
-**Jenkins.** The same CI as code: build #1 green, 21 tests passed, Trivy report
+**Jenkins.** Local pipeline evidence: build #1 green, 21 tests passed, Trivy report
 archived:
 
 ![Jenkins snipr pipeline, build 1 green](docs/images/jenkins-pipeline.png)
@@ -428,4 +430,5 @@ Review every Terraform plan before you approve it.
 | Ubuntu on the node | 24.04.5 LTS |
 | kube-prometheus-stack | chart 93.11.1 (Prometheus v3.16.0, Alertmanager v0.35.1, operator v0.95.2) |
 | Trivy, Gitleaks | 0.76.2, 8.30.1 |
+| Selenium WebDriver | 4.54.0, hash-pinned in `app/e2e/requirements.txt` |
 | Jenkins | 2.580.3 LTS |

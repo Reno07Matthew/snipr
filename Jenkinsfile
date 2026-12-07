@@ -1,4 +1,4 @@
-// Same checks as .github/workflows/ci.yml, as a Jenkins declarative pipeline.
+// Local API and container checks. GitHub Actions also runs the Selenium browser test.
 pipeline {
   agent any
   options {
