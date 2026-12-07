@@ -27,6 +27,14 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest
+      - run: pip install --require-hashes -r e2e/requirements.txt
+      - name: Start Snipr and wait for the database schema
+        working-directory: .
+        run: |
+          docker compose --env-file .env.example up --build -d --wait
+          curl -fsS --retry 20 --retry-delay 1 --retry-all-errors http://localhost:8000/readyz
+      - name: Test shortening and following a link in Chrome
+        run: pytest e2e
 
   image:
     needs: test
