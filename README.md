@@ -86,6 +86,20 @@ docker compose down             # keeps data; adding -v DELETES the database vol
 
 Tests: see [docs/notes/phase1.md](docs/notes/phase1.md).
 
+### Browser test
+
+With Compose running and `BASE_URL=http://localhost:8000`, run these from the
+repo root using a Python 3.12 virtual environment:
+
+```bash
+python -m pip install --require-hashes -r app/requirements-dev.txt -r app/e2e/requirements.txt
+python -m pytest app/e2e
+```
+
+Selenium opens Chrome, submits the homepage form, follows the generated short
+link, and checks the health response. Each run creates one local link. Set
+`SHOW_BROWSER=1` to watch it. The first run may download Chrome or its driver.
+
 ## API
 
 | Method | Route | Behaviour |
@@ -110,7 +124,7 @@ curl http://localhost:8000/api/links/<code>    # {"code": ..., "hits": 1, ...}
 read-only permissions and no AWS credentials. Actions are pinned to commit SHAs
 and tool images to digests.
 
-1. **test:** Ruff lint and format check, then pytest (21 tests).
+1. **test:** Ruff lint and format check, then the API tests and a headless Chrome test against Compose.
 2. **image:** Docker build, then Trivy. The full report is saved as an artifact,
    and the job fails on any CRITICAL vulnerability.
 3. **secrets:** Gitleaks over the full Git history.
